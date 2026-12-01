@@ -10,6 +10,11 @@ proxy_client_headers[] = HTTP_X_REAL_IP
 ; matomo-archive makes the reports.
 enable_browser_archiving_triggering = 0
 
+; The install wizard is open to anyone, so it is off unless the App sets
+; MATOMO_INSTALLER to enabled (matomo-migrate). Without it, a lost config
+; volume does not put the wizard back.
+enable_installer = 0
+
 ; Matomo and its plugins come with the image.
 enable_auto_update = 0
 enable_update_communication = 0
@@ -23,3 +28,5 @@ scope = "openid email profile roles"
 ; Crew get an account the first time, and see no site until given access.
 allowSignup = 1
 allowedRole = "crew"
+; A password of its own would outlive the role.
+disablePasswordChange = 1

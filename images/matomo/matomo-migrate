@@ -1,23 +1,36 @@
 #!/bin/sh
 # Runs before the server. Puts the image's defaults on the config volume, and
-# once Matomo is installed, updates the database and activates RebelOIDC.
+# once Matomo is installed, updates the database and sets the plugins.
 set -eu
 
-cd /var/www/html
-defaults=/usr/local/share/matomo-config
+cd /var/www/matomo
+defaults=/tmp/matomo-config
+rm -rf "$defaults"
+cp -R /usr/local/share/matomo-config "$defaults"
 
-# Everything but config.ini.php, which Matomo writes. No -p, since the
-# volume's root belongs to another user.
-cp -Rf "$defaults/." config/
+if [ "${MATOMO_INSTALLER:-}" = enabled ]; then
+    sed -i 's/^enable_installer = 0$/enable_installer = 1/' "$defaults/common.config.ini.php"
+fi
+
+# Everything but config.ini.php, which Matomo writes. Each file is replaced
+# in one step, since the pod before this one may still read it.
+(cd "$defaults" && find . -type f) | while read -r file; do
+    mkdir -p "config/$(dirname "$file")"
+    cp "$defaults/$file" "config/$file.new"
+    mv -f "config/$file.new" "config/$file"
+done
 mkdir -p config/geoip
 
 # Before the install the console would write a config.ini.php of its own.
 if ! grep -qs '^\[database\]' config/config.ini.php \
     || grep -qs '^installation_in_progress' config/config.ini.php; then
-    echo "Matomo is not installed yet. Open its address to install it."
+    echo "Matomo is not installed."
     exit 0
 fi
 
 php console core:update --yes
-
 php console plugin:activate RebelOIDC
+
+# It asks plugins.matomo.org, which the App may not reach, and its pages
+# then wait 60 seconds. Plugins come with the image.
+php console plugin:deactivate Marketplace
