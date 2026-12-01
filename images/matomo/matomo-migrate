@@ -1,0 +1,23 @@
+#!/bin/sh
+# Runs before the server. Puts the image's defaults on the config volume, and
+# once Matomo is installed, updates the database and activates RebelOIDC.
+set -eu
+
+cd /var/www/html
+defaults=/usr/local/share/matomo-config
+
+# Everything but config.ini.php, which Matomo writes. No -p, since the
+# volume's root belongs to another user.
+cp -Rf "$defaults/." config/
+mkdir -p config/geoip
+
+# Before the install the console would write a config.ini.php of its own.
+if ! grep -qs '^\[database\]' config/config.ini.php \
+    || grep -qs '^installation_in_progress' config/config.ini.php; then
+    echo "Matomo is not installed yet. Open its address to install it."
+    exit 0
+fi
+
+php console core:update --yes
+
+php console plugin:activate RebelOIDC
