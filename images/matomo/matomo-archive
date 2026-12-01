@@ -1,0 +1,11 @@
+#!/bin/sh
+# Makes the reports. Does nothing until Matomo is installed.
+set -eu
+
+cd /var/www/matomo
+if ! grep -qs '^\[database\]' config/config.ini.php \
+    || grep -qs '^installation_in_progress' config/config.ini.php; then
+    echo "Matomo is not installed yet."
+    exit 0
+fi
+exec php console core:archive "$@"
