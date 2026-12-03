@@ -11,7 +11,7 @@ PLATFORM ?= linux/amd64
 # renovate: datasource=docker depName=hadolint/hadolint
 HADOLINT_VERSION := v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
 # renovate: datasource=docker depName=koalaman/shellcheck
-SHELLCHECK_VERSION := v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+SHELLCHECK_VERSION := v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
 # renovate: datasource=docker depName=rhysd/actionlint
 ACTIONLINT_VERSION := 1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
