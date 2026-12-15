@@ -9,7 +9,7 @@ PYTHON := $(if $(wildcard .venv/bin),.venv/bin/python3,python3)
 PLATFORM ?= linux/amd64
 
 # renovate: datasource=docker depName=hadolint/hadolint
-HADOLINT_VERSION := v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+HADOLINT_VERSION := v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
 # renovate: datasource=docker depName=koalaman/shellcheck
 SHELLCHECK_VERSION := v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
 # renovate: datasource=docker depName=rhysd/actionlint
