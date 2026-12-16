@@ -17,20 +17,14 @@ RUN mv /usr/src/matomo /var/www/matomo \
     && chown -R root:root /var/www/matomo \
     && chmod -R u=rwX,go=rX /var/www/matomo
 
-# RebelOIDC 5.2.1, the commit of that tag.
-ADD --checksum=sha256:5157e415bb0ed0bd8d5d3676b152d9709006b7b1bca0f045c67d0615ff5651eb \
-    https://codeload.github.com/Digitalist-Open-Cloud/Matomo-Plugin-RebelOIDC/tar.gz/5709035a77e5ae8c9aaca830f452bd6b8af8bcfc \
+# RebelOIDC 6.0.1, the commit of that tag.
+ADD --checksum=sha256:9cbb5852d0917cf939c4296659cf98fab701ed7b4db70d70bb956ca9a58f44fb \
+    https://codeload.github.com/Digitalist-Open-Cloud/Matomo-Plugin-RebelOIDC/tar.gz/967ef17bf3d113ff26cb62a93894f097d7699d9b \
     /tmp/plugin.tar.gz
 
-# No release of RebelOIDC is marked for Matomo 6 yet, and Matomo disables a
-# plugin that is not. Only that mark is changed. The grep fails the build
-# when upstream's line has changed, and then this step can probably go:
-# https://github.com/Digitalist-Open-Cloud/Matomo-Plugin-RebelOIDC/issues/54
 WORKDIR /var/www/matomo/plugins/RebelOIDC
 RUN tar -xzf /tmp/plugin.tar.gz --strip-components=1 --no-same-owner \
-    && rm -rf /tmp/plugin.tar.gz tests screenshots \
-    && sed -i 's/\("matomo": ">=5.0.0-stable,<\)6.0.0-b1"/\17.0.0-b1"/' plugin.json \
-    && grep -q '"matomo": ">=5.0.0-stable,<7.0.0-b1"' plugin.json
+    && rm -rf /tmp/plugin.tar.gz tests screenshots
 WORKDIR /var/www/matomo
 
 COPY common.config.ini.php config.php /var/www/matomo/config/
