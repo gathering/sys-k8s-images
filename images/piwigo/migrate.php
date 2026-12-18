@@ -6,6 +6,10 @@
 // every plugin and theme that is not Piwigo's own, since they may not work
 // with the new version. The ones in the image were tested with it, so those
 // that were on are turned on again.
+//
+// What was on is saved on the _data volume before anything changes, and
+// deleted only when every step has succeeded. A run that fails, or a pod
+// that is stopped halfway, leaves it for the next run to finish.
 
 define('PHPWG_ROOT_PATH', './');
 $lib = __DIR__;
@@ -58,19 +62,21 @@ if ($step == 'load' || $step == 'restore')
   include PHPWG_ROOT_PATH.'include/common.inc.php';
 }
 
+// Errors of the plugins' update and install steps, which Piwigo only shows
+// on the next admin page.
+function fail_on_page_errors($what)
+{
+  global $page;
+  if (!empty($page['errors']))
+  {
+    fwrite(STDERR, "$what: ".implode(' ', array_map('strip_tags', $page['errors']))."\n");
+    exit(1);
+  }
+}
+
 if ($step == 'load')
 {
-  include_once PHPWG_ROOT_PATH.'admin/include/plugins.class.php';
-  $plugins = new plugins();
-  foreach ($plugins->db_plugins_by_id as $id => $db)
-  {
-    $fs = $plugins->fs_plugins[$id]['version'] ?? null;
-    if ($db['state'] == 'active' && $fs !== null && $fs != $db['version'])
-    {
-      fwrite(STDERR, "Plugin $id is {$db['version']} in the database and $fs in the image. Its update failed.\n");
-      exit(1);
-    }
-  }
+  fail_on_page_errors('Updating the plugins');
   exit(0);
 }
 
@@ -80,7 +86,8 @@ if ($step == 'restore')
   include_once PHPWG_ROOT_PATH.'admin/include/themes.class.php';
   $before = json_decode(file_get_contents($argv[2]), true);
 
-  // Logging in must work, also on a new install.
+  // OpenID Connect is on also after a new install. It still needs its
+  // settings there before anyone can log in through Keycloak.
   $wanted = array_unique(array_merge($before['plugins'], ['OpenIdConnect']));
   $plugins = new plugins();
   foreach ($wanted as $id)
@@ -115,59 +122,103 @@ if ($step == 'restore')
     }
     if (!isset($themes->db_themes_by_id[$id]))
     {
-      $themes->perform_action('activate', $id);
+      $errors = $themes->perform_action('activate', $id);
+      if (!empty($errors))
+      {
+        fwrite(STDERR, "Theme $id: ".implode(' ', $errors)."\n");
+        exit(1);
+      }
       echo "Theme $id is on.\n";
       $themes = new themes();
     }
   }
-  if ($before['default_theme'] && isset($themes->db_themes_by_id[$before['default_theme']]))
+  // Only when the upgrade changed it, since this also moves the users who
+  // had the old default.
+  $default = $before['default_theme'];
+  if ($default && $default != get_default_theme() && isset($themes->db_themes_by_id[$default]))
   {
-    $themes->perform_action('set_default', $before['default_theme']);
+    $themes->perform_action('set_default', $default);
+    echo "Theme $default is the default.\n";
   }
   if ($before['templates'] !== null)
   {
     conf_update_param('extents_for_templates', $before['templates']);
   }
+  fail_on_page_errors('Turning the plugins on');
   exit(0);
 }
 
 // run
 $self = escapeshellarg(__FILE__);
-exec("php $self state", $out, $rc);
-if ($rc != 0)
+$saved = PHPWG_ROOT_PATH.'_data/piwigo-migrate-state.json';
+
+function piwigo_state()
 {
-  exit($rc);
+  global $self;
+  exec("php $self state", $out, $rc);
+  if ($rc != 0)
+  {
+    exit($rc);
+  }
+  return json_decode(implode('', $out), true);
 }
-$before = json_decode(implode('', $out), true);
-if ($before === null)
+
+// One pod at a time, since two would run the same upgrade steps. The lock is
+// the database server's, and goes with this connection.
+include PHPWG_ROOT_PATH.'local/config/database.inc.php';
+$lock = new mysqli($conf['db_host'], $conf['db_user'], $conf['db_password'], $conf['db_base']);
+$lock_name = $lock->real_escape_string($conf['db_base'].'.piwigo-migrate');
+if (($lock->query("SELECT GET_LOCK('$lock_name', 900)")->fetch_row()[0] ?? 0) != 1)
+{
+  fwrite(STDERR, "Another pod has been migrating for 15 minutes.\n");
+  exit(1);
+}
+
+$now = piwigo_state();
+if ($now === null)
 {
   echo "Piwigo is not installed.\n";
   exit(0);
 }
 
-if ($before['db_version'] != $before['branch'])
+if (is_file($saved))
 {
-  echo "Upgrading the database from {$before['db_version']} to {$before['branch']}.\n";
-  exec('php -d auto_prepend_file='.escapeshellarg("$lib/upgrade-cli.php").' upgrade.php 2>&1', $page, $rc);
+  echo "An earlier run did not finish. Finishing it.\n";
+  $before = json_decode(file_get_contents($saved), true);
+}
+else
+{
+  $before = $now;
+  file_put_contents("$saved.new", json_encode($before));
+  rename("$saved.new", $saved);
+}
+
+if ($now['db_version'] != $now['branch'])
+{
+  echo "Upgrading the database from {$now['db_version']} to {$now['branch']}.\n";
+  exec('php -d auto_prepend_file='.escapeshellarg("$lib/upgrade-cli.php").' upgrade.php 2>&1', $output, $rc);
+  $html = implode("\n", $output);
   // The page, as text.
-  $html = preg_replace('#<(style|script)\b.*?</\1>#si', '', implode("\n", $page));
-  $text = trim(preg_replace('/\n\s*\n+/', "\n", html_entity_decode(strip_tags($html))));
-  echo $text, "\n";
-  exec("php $self state", $out2);
-  $after = json_decode(implode('', $out2), true);
-  if ($rc != 0 || $after['db_version'] != $after['branch'])
+  $text = preg_replace('#<(style|script)\b.*?</\1>#si', '', $html);
+  echo trim(preg_replace('/\n\s*\n+/', "\n", html_entity_decode(strip_tags($text)))), "\n";
+  // upgrade.php goes on after a failed SQL statement, and sets the new
+  // version anyway. Such a statement, or an error of its own, is in the page.
+  $failed = strpos($html, '[mysql error') !== false || strpos($html, 'class="errors"') !== false;
+  $after = piwigo_state();
+  if ($rc != 0 || $failed || $after['db_version'] != $after['branch'])
   {
-    fwrite(STDERR, "The upgrade did not finish.\n");
+    fwrite(STDERR, "The upgrade failed. Restore the database from its backup.\n");
     exit(1);
   }
 }
 
-$saved = tempnam(sys_get_temp_dir(), 'piwigo-state');
-file_put_contents($saved, json_encode($before));
 passthru("php $self restore ".escapeshellarg($saved), $rc);
-unlink($saved);
 if ($rc == 0)
 {
   passthru("php $self load", $rc);
+}
+if ($rc == 0)
+{
+  unlink($saved);
 }
 exit($rc);

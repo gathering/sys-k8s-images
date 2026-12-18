@@ -5,6 +5,8 @@
 // Plugins and themes come with the image. Installed from the admin page they
 // would be lost with the pod.
 $conf['enable_extensions_install'] = false;
+// So is Piwigo: a new version is a new image.
+$conf['enable_core_update'] = false;
 $conf['dashboard_check_for_updates'] = false;
 
 // PHP errors go to the log, not to the page. Notices, warnings and

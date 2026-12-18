@@ -82,9 +82,9 @@ Once per repository:
 | What you see | Fix |
 | --- | --- |
 | `the image changed after ... was set` | Run `make bump`. With `version_scheme: free`, raise the version. |
-| `... is not <upstream>-gathering.<n>, from the last FROM` | The version does not match the `FROM` tag. Fix it. |
+| `... is not <upstream>-gathering.<n>, from ...` | The version does not match the `FROM` tag, or the tag of the `upstream_image`. Fix it. |
 | `... is lower than ..., the highest so far` | Raise the version. |
-| `..., from the last FROM, is older than ...` | Keep the newer `FROM`, or the newer tag of the `upstream_image`. To run an older version, promote its tag in the Kargo UI. |
+| `..., from the last FROM, is older than ...` or `..., from the tag of ..., is older than ...` | Keep the newer `FROM`, or the newer tag of the `upstream_image`. To run an older version, promote its tag in the Kargo UI. |
 | `... is already in the registry` | `main` published that tag after the branch left it. Merge `main` into the branch and run `make bump`. |
 | `the tag is pushed from other content` | On `main`, a version that was already pushed for other content. Raise the version. |
 | `cannot tell whether ... exists` | The registry did not answer clearly. Nothing was pushed. Re-run the job. |

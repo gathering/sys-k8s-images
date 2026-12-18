@@ -44,7 +44,8 @@ COPY --from=mlocati/php-extension-installer:2.13.4@sha256:584fcc217b94a101873675
 RUN install-php-extensions exif gd imagick mysqli \
     && rm /usr/local/bin/install-php-extensions \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && a2enmod -q headers remoteip
+    && a2enmod -q headers remoteip \
+    && a2dismod -q -f status
 
 COPY --from=src --chown=0:0 /src/piwigo /var/www/html
 COPY database.inc.php config.inc.php /var/www/html/local/config/

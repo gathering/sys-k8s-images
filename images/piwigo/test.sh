@@ -114,19 +114,26 @@ echo "ok: installed"
 web
 [ "$(sql "SELECT state FROM piwigo_plugins WHERE id = 'OpenIdConnect'")" = active ] \
     || fail "OpenIdConnect is not on"
+docker exec "$id" test ! -e _data/piwigo-migrate-state.json || fail "the state of a finished run is kept"
 echo "ok: OpenIdConnect on"
 
-# Settings from the environment and the secret replace the admin page's.
-web -e OIDC_CLIENT_SECRET_FILE=/tmp/client_secret \
-    -e OIDC_REDIRECT_URL=https://bildebank.tg.no/plugins/OpenIdConnect/auth.php
-docker exec "$id" sh -c 'echo the-secret >/tmp/client_secret'
+# A run that stopped halfway, after an upgrade turned Copyrights off: the
+# next one turns it on again.
+docker exec "$id" sh -c 'echo "{\"plugins\":[\"Copyrights\"],\"themes\":[],\"default_theme\":null,\"templates\":null}" >_data/piwigo-migrate-state.json'
+web
+grep -q 'An earlier run did not finish' "$log" || fail "the earlier run is not finished: $(cat "$log")"
+[ "$(sql "SELECT state FROM piwigo_plugins WHERE id = 'Copyrights'")" = active ] \
+    || fail "Copyrights is not on after the earlier run is finished"
+echo "ok: a run that stopped halfway is finished"
+
+# Settings from the environment replace the admin page's.
+web -e OIDC_REDIRECT_URL=https://bildebank.tg.no/plugins/OpenIdConnect/auth.php
 docker exec "$id" php -r '
     define("OIDC_PATH", "plugins/OpenIdConnect/");
     $c = include "plugins/OpenIdConnect/conf.php";
-    exit(($c["client_secret"] ?? "") === "the-secret"
-        && $c["redirect_url"] === "https://bildebank.tg.no/plugins/OpenIdConnect/auth.php"
+    exit($c["redirect_url"] === "https://bildebank.tg.no/plugins/OpenIdConnect/auth.php"
         && $c["local_webmaster_login"] === true
-        && !isset($c["issuer_url"]) ? 0 : 1);' \
+        && !isset($c["issuer_url"]) && !isset($c["client_secret"]) ? 0 : 1);' \
     || fail "conf.php does not read the environment"
 echo "ok: OpenID Connect settings from the environment"
 
@@ -178,3 +185,5 @@ for path in upgrade.php upgrade_feed.php local/config/database.inc.php \
     [ "$(get "$path")" = 403 ] || fail "/$path is not refused"
 done
 echo "ok: private paths answer 403"
+[ "$(get server-status)" = 404 ] || fail "/server-status answers"
+echo "ok: no /server-status"

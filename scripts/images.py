@@ -72,8 +72,9 @@ def upstream(name: str) -> str | None:
     dockerfile = (ROOT / "images" / name / "Dockerfile").read_text()
     image = settings(name).get("upstream_image")
     if image:
+        code = re.sub(r"^\s*#.*$", "", dockerfile, flags=re.M)
         refs = re.findall(
-            rf"(?:^FROM\s+(?:--\S+\s+)*|--from=){re.escape(image)}:([^@\s]+)", dockerfile, re.M
+            rf"(?:^FROM\s+(?:--\S+\s+)*|--from=){re.escape(image)}:([^@\s]+)", code, re.M
         )
         return refs[-1] if refs else None
     froms = re.findall(r"^FROM\s+(?:--\S+\s+)*(\S+)", dockerfile, re.M)
