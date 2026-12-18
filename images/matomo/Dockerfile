@@ -6,7 +6,7 @@
 # filesystem or not. What must outlive a pod is in /var/www/matomo/config.
 # matomo-migrate fills it with the image's defaults and runs the upgrades,
 # so it must run before the server starts.
-FROM matomo:6.0.1@sha256:3e5cbbd126bb29d691c57b0d2c9153d7e85713112ef62ac85809b5f0a549a23d
+FROM matomo:6.0.1@sha256:d5368318041f2d27d8c0a92cec4297c11240c633391f9a180e8993a075f267a8
 
 # Upstream's start script only copies Matomo when matomo.php is missing, so
 # with the code in place it starts the server and nothing else. The grep
