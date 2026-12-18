@@ -1,0 +1,7 @@
+/* Logging in is through Keycloak: the menu's login form shows no username
+   or password. Only the menu's: a webmaster can still log in with a
+   password at identification.php?oidc_local=1. */
+#quickconnect #username,
+#quickconnect #password {
+  display: none !important;
+}

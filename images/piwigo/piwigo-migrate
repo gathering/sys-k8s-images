@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs before the server: upgrades the database to the image's Piwigo, and
+# turns the plugins and themes the upgrade turned off back on.
+set -eu
+cd /var/www/html
+exec php /usr/local/share/piwigo/migrate.php

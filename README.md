@@ -20,7 +20,7 @@ Each image is a directory in `images/`:
 | `Dockerfile` | Upstream's image, pinned as `<tag>@sha256:<digest>`, with our change. |
 | `version` | The tag to push. CI sets it ([Versions](#versions)). |
 | `test.sh` | Run as `test.sh <image>` on every build. Fails when our change is missing. |
-| `image.yaml` | Optional. `version_scheme: free` when the version does not come from the `FROM` tag. |
+| `image.yaml` | Optional. `upstream_image` when the version comes from the tag of another image than the last `FROM`, or `version_scheme: free` when it is set by hand ([Versions](#versions)). |
 
 ## 1. Add an image
 
@@ -51,7 +51,7 @@ No `strategy` is needed. The new tag shows in the app's Kargo project, `<team>-<
 
 ## Versions
 
-A version is `<upstream>-gathering.<n>`, such as `4.9.0-gathering.1`. `<upstream>` is the `FROM` tag. Kargo reads it as SemVer: `4.9.0-gathering.10` is newer than `4.9.0-gathering.9`, and `4.9.1-gathering.1` is newer than both.
+A version is `<upstream>-gathering.<n>`, such as `4.9.0-gathering.1`. `<upstream>` is the `FROM` tag. When the `FROM` is only what the app runs on, such as PHP for `images/piwigo`, `upstream_image: piwigo/piwigo` in `image.yaml` takes it from the tag of that image instead, in a `FROM` or a `COPY --from=`. Renovate raises that tag as it does a `FROM`'s. Kargo reads it as SemVer: `4.9.0-gathering.10` is newer than `4.9.0-gathering.9`, and `4.9.1-gathering.1` is newer than both.
 
 **A pushed tag is never overwritten.**
 
@@ -84,7 +84,7 @@ Once per repository:
 | `the image changed after ... was set` | Run `make bump`. With `version_scheme: free`, raise the version. |
 | `... is not <upstream>-gathering.<n>, from the last FROM` | The version does not match the `FROM` tag. Fix it. |
 | `... is lower than ..., the highest so far` | Raise the version. |
-| `FROM tag ... is older than ...` | Keep the newer `FROM`. To run an older version, promote its tag in the Kargo UI. |
+| `..., from the last FROM, is older than ...` | Keep the newer `FROM`, or the newer tag of the `upstream_image`. To run an older version, promote its tag in the Kargo UI. |
 | `... is already in the registry` | `main` published that tag after the branch left it. Merge `main` into the branch and run `make bump`. |
 | `the tag is pushed from other content` | On `main`, a version that was already pushed for other content. Raise the version. |
 | `cannot tell whether ... exists` | The registry did not answer clearly. Nothing was pushed. Re-run the job. |
