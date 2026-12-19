@@ -7,7 +7,7 @@
 # the code on a volume. Renovate raises its tag, and the version of this
 # image follows it (image.yaml). The plugins and the theme are added here:
 # the PHP image has no unzip.
-FROM busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028 AS src
+FROM busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5 AS src
 
 COPY --from=piwigo/piwigo:16.5.0@sha256:ab7d95dbdf8a3555332f938e6a3cf8895a37fa25391d81ed1c0edd9069cc81ae \
     /var/www/source/piwigo /src/piwigo
