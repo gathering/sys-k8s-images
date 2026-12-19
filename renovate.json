@@ -61,6 +61,16 @@
       "schedule": [
         "on monday"
       ]
+    },
+    {
+      "description": "Piwigo stays on PHP 8.4, which Piwigo 16 and the official image use. A newer PHP is moved to by hand, once imagick builds on it and Piwigo supports it",
+      "matchFileNames": [
+        "images/piwigo/Dockerfile"
+      ],
+      "matchPackageNames": [
+        "php"
+      ],
+      "allowedVersions": "/^8\\.4\\./"
     }
   ]
 }
