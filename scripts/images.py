@@ -67,15 +67,28 @@ def version(name: str) -> str | None:
 
 
 def upstream(name: str) -> str | None:
-    """The tag of the last FROM, without its digest."""
-    froms = re.findall(
-        r"^FROM\s+(?:--\S+\s+)*(\S+)", (ROOT / "images" / name / "Dockerfile").read_text(), re.M
-    )
+    """The tag of the last FROM, without its digest, or of the image that
+    upstream_image in image.yaml names, in a FROM or a COPY --from."""
+    dockerfile = (ROOT / "images" / name / "Dockerfile").read_text()
+    image = settings(name).get("upstream_image")
+    if image:
+        code = re.sub(r"^\s*#.*$", "", dockerfile, flags=re.M)
+        refs = re.findall(
+            rf"(?:^FROM\s+(?:--\S+\s+)*|--from=){re.escape(image)}:([^@\s]+)", code, re.M
+        )
+        return refs[-1] if refs else None
+    froms = re.findall(r"^FROM\s+(?:--\S+\s+)*(\S+)", dockerfile, re.M)
     if not froms:
         return None
     ref = froms[-1].split("@")[0]
     repo, _, tag = ref.rpartition(":")
     return tag if repo and "/" not in tag else None
+
+
+def upstream_source(name: str) -> str:
+    """Where upstream() reads the version from, for messages."""
+    image = settings(name).get("upstream_image")
+    return f"the tag of {image}" if image else "the last FROM"
 
 
 def changed_files(base: str, *paths: str) -> list[str]:
@@ -177,21 +190,21 @@ def cmd_check() -> None:
             errors.append(f"{where} is missing. Run make bump")
             continue
         if not SEMVER.match(v):
-            fix = "Pin the last FROM to an x.y.z tag, or set version_scheme: free" if scheme == "gathering" else "Set one such as 1.4.2"
+            fix = f"Pin {upstream_source(name)} to an x.y.z tag, or set version_scheme: free" if scheme == "gathering" else "Set one such as 1.4.2"
             errors.append(f"{where}: {v} is not SemVer, which Kargo needs. {fix}")
             continue
         if scheme == "gathering":
             up = upstream(name)
             if up is None:
-                errors.append(f"images/{name}/Dockerfile: the last FROM has no tag. Pin it as <tag>@sha256:<digest>, or set version_scheme: free")
+                errors.append(f"images/{name}/Dockerfile: {upstream_source(name)} has no tag. Pin it as <tag>@sha256:<digest>, or set version_scheme: free")
                 continue
             if top and sort_key(f"{up}-gathering.999999") <= sort_key(top):
-                errors.append(f"images/{name}/Dockerfile: FROM tag {up} is older than {top}, and Kargo only promotes a higher tag. Keep the newer FROM, and promote an older tag in the Kargo UI")
+                errors.append(f"images/{name}/Dockerfile: {up}, from {upstream_source(name)}, is older than {top}, and Kargo only promotes a higher tag. Keep the newer version, and promote an older tag in the Kargo UI")
                 continue
             m = GATHERING.match(v)
             if not m or m["upstream"] != up:
                 fix = "Run make bump" if changed else "Fix it"
-                errors.append(f"{where}: {v} is not {up}-gathering.<n>, from the last FROM. {fix}")
+                errors.append(f"{where}: {v} is not {up}-gathering.<n>, from {upstream_source(name)}. {fix}")
                 continue
         if changed:
             fix = "Run make bump" if scheme == "gathering" else "Raise it"
