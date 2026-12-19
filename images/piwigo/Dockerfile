@@ -35,7 +35,7 @@ RUN for p in OpenIdConnect Copyrights rv_tscroller; do \
     && unzip -q /tmp/bootstrap_darkroom.zip -d piwigo/themes \
     && test -f piwigo/themes/bootstrap_darkroom/themeconf.inc.php
 
-FROM php:8.4.29-apache@sha256:5a8a9491b4fa5cd475b81d24d1e3000394d4aee785f112e08dbe8e925f3b9f30
+FROM php:8.6.1-apache@sha256:2d32fba858407e43fb6693f2c90054dede2f4277c74380910c4482f4091491ac
 
 # imagick makes the thumbnails, as ImageMagick did on the old site. exif reads
 # the date a photo was taken.
