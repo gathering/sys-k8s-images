@@ -220,5 +220,7 @@ if ($rc == 0)
 if ($rc == 0)
 {
   unlink($saved);
+  // Also when there was nothing to do, which is most starts.
+  echo "The database is ready for Piwigo {$now['branch']}.\n";
 }
 exit($rc);

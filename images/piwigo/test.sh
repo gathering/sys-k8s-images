@@ -128,6 +128,8 @@ echo "ok: a run that stopped halfway is finished"
 
 # Settings from the environment replace the admin page's.
 web -e OIDC_REDIRECT_URL=https://bildebank.tg.no/plugins/OpenIdConnect/auth.php
+grep -qx 'The database is ready for Piwigo 16.' "$log" \
+    || fail "a run with nothing to do says nothing: $(cat "$log")"
 docker exec "$id" php -r '
     define("OIDC_PATH", "plugins/OpenIdConnect/");
     $c = include "plugins/OpenIdConnect/conf.php";
@@ -187,3 +189,6 @@ done
 echo "ok: private paths answer 403"
 [ "$(get server-status)" = 404 ] || fail "/server-status answers"
 echo "ok: no /server-status"
+
+! docker logs "$id" 2>&1 | grep -q AH00558 || fail "Apache warns that it has no ServerName"
+echo "ok: no ServerName warning"
